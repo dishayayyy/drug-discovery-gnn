@@ -36,6 +36,8 @@ All numbers come from `results/runs.csv`, `results/summary_property.csv` and the
 
 GAT is slightly ahead, but the RMSE gap (0.042) is barely larger than the seed-to-seed spread (0.038). Treat it as borderline.
 
+![ESOL measured versus predicted log solubility, seed 0](results/figures/esol_scatter.png)
+
 ### BBBP (test set, scaffold split, mean +/- std over 3 seeds)
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
@@ -44,6 +46,14 @@ GAT is slightly ahead, but the RMSE gap (0.042) is barely larger than the seed-t
 | GAT | 0.657 +/- 0.030 | 0.655 +/- 0.032 | 0.728 +/- 0.010 | 0.689 +/- 0.021 | 0.698 +/- 0.017 |
 
 The ROC-AUC gap (0.021) is inside the seed noise (0.026): no clear difference.
+
+![BBBP ROC curves and confusion matrices, seed 0](results/figures/bbbp_roc_confusion.png)
+
+### Training and validation loss (seed 0)
+
+Training loss ends far below validation loss on ESOL and BBBP, so the models overfit these small datasets. BBBP validation loss is noisy from epoch to epoch.
+
+![Loss curves for ESOL, BBBP and KIBA, seed 0](results/figures/loss_curves.png)
 
 ### Effect of tuning
 
@@ -58,9 +68,13 @@ With the default dropout of 0.2, GAT on ESOL did not learn properly (untuned tes
 
 Both models were trained on a random 10,000-pair subset of the 78,836 training pairs (about 13 percent), for 15 epochs, on CPU, with dropout 0.0 and learning rate 0.001. A 20,000-pair, 8-epoch dropout check (`results/tuning_kiba.csv`) preferred dropout 0.0 for both models. Both runs were still improving at the last epoch, and one seed gives no noise estimate, so there is no winner. Published KIBA models reach a concordance index (CI) of roughly 0.86 to 0.89, so these numbers are a reduced-data baseline, not a replication.
 
+![KIBA predicted versus measured score, seed 0](results/figures/kiba_scatter.png)
+
 ### Candidate ranking demo (target EGFR, UniProt P00533)
 
 Twelve molecules (7 known kinase inhibitors, 5 other molecules) were scored with the GAT checkpoints (seed 0): score = 0.7 x normalised predicted affinity + 0.3 x normalised predicted solubility. Normalisation is min-max over these 12 molecules. The BBB term and a toxicity term are switched off.
+
+![Candidate ranking for EGFR at 0.7 affinity and 0.3 solubility](results/figures/ranking_P00533.png)
 
 | Rank | Molecule | Group | Score | Lipinski violations | Outside ESOL domain |
 |---|---|---|---|---|---|
@@ -128,6 +142,7 @@ drug-discovery-gnn/
     ├── candidates_chem.csv     # descriptors, Lipinski and similarity for the 12 candidates
     ├── ranking_P00533.csv      # ranking at 0.5 / 0.5 weights
     ├── ranking_P00533_w07.csv  # ranking at 0.7 / 0.3 weights
+    ├── figures/                # PNG figures shown in this README
     └── preds/                  # test predictions and loss curves per run (.npz)
 ```
 
