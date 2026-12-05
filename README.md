@@ -1,4 +1,4 @@
-# Drug Discovery Using Graph Neural Networks
+x# Drug Discovery Using Graph Neural Networks
 
 Molecular property prediction and drug-target affinity estimation with GCN and GAT, plus a small candidate-ranking demo.
 
@@ -21,6 +21,48 @@ Molecules are converted into graphs (atoms are nodes, bonds are edges) and fed t
 
 - **GCN**: graph convolution with fixed, normalised neighbour aggregation.
 - **GAT**: graph attention with learned weights over neighbours (4 heads).
+
+## Architecture
+
+```mermaid
+flowchart TB
+    SMI["1. SMILES input<br/>ESOL, BBBP, KIBA drugs"] --> RD["2. RDKit cleaning and graph build<br/>30 atom features per node"]
+    RD --> G["Molecular graph<br/>atoms = nodes, bonds = edges"]
+
+    subgraph A["Branch A: molecular property prediction"]
+        EA["3. GCN or GAT encoder<br/>2 layers, hidden size 128"] --> PA["4. Graph pooling<br/>mean + max, 256-d"]
+        PA --> HA["5. Property head<br/>Linear 256 - 128 - 1"]
+    end
+
+    subgraph B["Branch B: drug-target affinity"]
+        EB["3. GCN or GAT encoder<br/>2 layers, hidden size 128"] --> PB["4. Graph pooling<br/>mean + max, 256-d"]
+        PS["Protein sequence<br/>amino-acid tokens, length 1000"] --> CNN["Embedding + 3 Conv1D<br/>global max pool, 96-d"]
+        PB --> CAT["Concatenate<br/>352-d"]
+        CNN --> CAT
+        CAT --> HB["5. Affinity head<br/>Linear 352 - 256 - 1"]
+    end
+
+    G --> EA
+    G --> EB
+
+    HA --> EV["6. Evaluation<br/>ESOL: MAE, RMSE, R2<br/>BBBP: accuracy, F1, ROC-AUC<br/>KIBA: MSE, RMSE, MAE, CI"]
+    HB --> EV
+    HA --> RK["Candidate ranking demo<br/>Lipinski, domain flags,<br/>weighted score"]
+    HB --> RK
+
+    classDef a fill:#e8f0fe,stroke:#2563eb,color:#111827
+    classDef b fill:#e0f5f1,stroke:#0d9488,color:#111827
+    classDef r fill:#fff1e0,stroke:#d97706,color:#111827
+    classDef s fill:#f3f4f6,stroke:#6b7280,color:#111827
+    class EA,PA,HA a
+    class EB,PB,PS,CNN,CAT,HB b
+    class EV,RK r
+    class SMI,RD,G s
+    style A fill:#f5f8ff,stroke:#2563eb,stroke-dasharray: 4 3
+    style B fill:#f2fbf9,stroke:#0d9488,stroke-dasharray: 4 3
+```
+
+GCN and GAT are trained separately for each task (a separate model per branch). Blue is the property branch, teal is the affinity branch, and orange is evaluation and ranking.
 
 Research question: can attention-based GNNs learn better molecular representations than GCNs, under equivalent conditions?
 
