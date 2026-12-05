@@ -1,4 +1,4 @@
-x# Drug Discovery Using Graph Neural Networks
+# Drug Discovery Using Graph Neural Networks
 
 Molecular property prediction and drug-target affinity estimation with GCN and GAT, plus a small candidate-ranking demo.
 
