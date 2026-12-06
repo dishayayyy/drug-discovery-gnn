@@ -61,3 +61,9 @@ All models predict the test molecules in the order returned by get_data. The tes
 
 ## Out of scope
 Full-data KIBA, edge-aware GNN, EGFR validation, any clinical claim.
+
+## Reproducibility check (seed 0, recorded before the 10-seed runs)
+Rerunning seed 0 with the course settings gave ESOL RMSE GCN 1.0348 (course 1.0593),
+GAT 1.1254 (course 1.0744); BBBP ROC-AUC GCN 0.6402 (course 0.6493), GAT 0.6812 (course 0.6803).
+The ESOL GAT difference (+0.051) exceeds the course seed std (0.031), so the course seeds
+0 to 2 are not reused. Seeds 0 to 9 are all rerun for GCN and GAT. Course results are untouched.
