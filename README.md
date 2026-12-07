@@ -7,6 +7,11 @@ Authors: Disha Sharma, Kinjal Nigam.
 
 > **Disclaimer:** the ranking in this repository is computational prioritisation for further investigation. It does not establish that any molecule is safe, effective or suitable for clinical use.
 
+## Credits
+
+- **Course project (tag `v1-course`, branch `main`):** designed and built by Disha Sharma and Kinjal Nigam as a Deep Learning course project, submitted before the course deadline of 4 December 2026. Everything outside the Extension section below belongs to this version.
+- **Extension (branch `extension`):** carried out by Disha Sharma alone, after the course submission. It adds fingerprint baselines, ten-seed GNN runs, confidence intervals and paired comparisons, new figures and tests. All extension outputs are in `results/extension/`. The course results in `results/` were not changed.
+
 ## Report
 
 The full two-column report (method, results, ranking demo and limitations) is here:
@@ -75,7 +80,7 @@ Research question: can attention-based GNNs learn better molecular representatio
 
 ## Results
 
-All numbers come from `results/runs.csv`, `results/summary_property.csv` and the files listed under Repository layout.
+All numbers in this section come from `results/runs.csv`, `results/summary_property.csv` and the files listed under Repository layout. They are the course version. The ten-seed extension results follow in the Extension section.
 
 ### ESOL (test set, scaffold split, mean +/- std over 3 seeds)
 
@@ -157,6 +162,72 @@ How to read this ranking:
 - Sunitinib is part of the KIBA data, and caffeine and paracetamol appear in the ESOL and BBBP data, so those molecules are not held-out checks.
 - A molecule is flagged as outside a model's domain when its maximum Tanimoto similarity (Morgan fingerprint, radius 2, 2048 bits) to that model's dataset is below 0.3. Six of the seven kinase inhibitors are outside the ESOL domain, so their solubility predictions are unreliable.
 
+## Extension: are the differences real, and do GNNs beat fingerprints?
+
+This section was added after the course submission (see Credits). It asks the question the course version could not answer:
+
+> Are the differences between GCN and GAT real, and do graph models beat simple fingerprint baselines under the same splits and the same evaluation protocol?
+
+**What was done.** The protocol was written and committed before any new run ([results/extension/protocol.md](results/extension/protocol.md)).
+
+- GCN and GAT were rerun for seeds 0 to 9 on ESOL and BBBP, using the tuned settings from `results/tuning.csv` without re-tuning.
+- Two fingerprint baselines were added: random forest and XGBoost on Morgan fingerprints (radius 2, 2048 bits). Their small grids were chosen on validation only, at seed 100. For BBBP they use the same class weighting as the GNNs (`class_weight="balanced"` and `scale_pos_weight = n_neg / n_pos`).
+- All models use the same scaffold split from `src/data.py` and predict the test molecules in the same order. Because the split is fixed, seeds change only each model's own randomness (initialisation, batching, tree sampling), not the data.
+- The course seeds 0 to 2 were not reused. A rerun of seed 0 on the GPU did not reproduce the course numbers (ESOL GAT RMSE 1.125 against 1.074, a gap larger than the course seed std of 0.031), so all ten seeds were rerun. The check is recorded in `results/extension/repro_check.csv` and in the protocol.
+- Statistics use 10,000 bootstrap resamples (seed 0). "Clear difference" is written only when the 95 percent interval excludes zero. The test-set bootstrap resamples test molecules for seed 0 and is reported separately from seed variance.
+
+### ESOL test RMSE (lower is better), 10 seeds, 95% bootstrap interval over seeds
+
+| Model | Mean RMSE | 95% interval |
+|---|---|---|
+| GCN | 1.100 | [1.079, 1.119] |
+| GAT | 1.056 | [1.031, 1.081] |
+| Random forest | 1.639 | [1.630, 1.649] |
+| XGBoost | 1.594 | [1.578, 1.606] |
+
+Paired differences on ESOL RMSE (first model minus second):
+
+| Comparison | Across seeds | Verdict (seeds) | Test-set bootstrap, seed 0 | Verdict (test set) |
+|---|---|---|---|---|
+| GAT minus GCN | -0.044 [-0.075, -0.009] | clear difference | +0.067 [-0.037, +0.169] | no clear difference |
+| GAT minus XGBoost | -0.537 [-0.571, -0.500] | clear difference | -0.468 [-0.699, -0.249] | clear difference |
+
+![ESOL RMSE per model with 95% intervals](results/extension/figures/esol_rmse_intervals.png)
+
+### BBBP test ROC-AUC (higher is better), 10 seeds, 95% bootstrap interval over seeds
+
+| Model | Mean ROC-AUC | 95% interval |
+|---|---|---|
+| GCN | 0.680 | [0.672, 0.687] |
+| GAT | 0.684 | [0.672, 0.695] |
+| Random forest | 0.701 | [0.699, 0.704] |
+| XGBoost | 0.692 | [0.688, 0.696] |
+
+Paired differences on BBBP ROC-AUC (first model minus second):
+
+| Comparison | Across seeds | Verdict (seeds) | Test-set bootstrap, seed 0 | Verdict (test set) |
+|---|---|---|---|---|
+| GAT minus GCN | +0.004 [-0.010, +0.015] | no clear difference | +0.017 [-0.016, +0.051] | no clear difference |
+| GAT minus Random forest | -0.018 [-0.027, -0.008] | clear difference | -0.025 [-0.076, +0.028] | no clear difference |
+
+![BBBP ROC-AUC per model with 95% intervals](results/extension/figures/bbbp_auc_intervals.png)
+
+### Paired differences
+
+![Paired differences across seeds with 95% intervals](results/extension/figures/paired_differences.png)
+
+The best model within each family was chosen on validation only (GNN: lower mean validation loss, which was GAT on both datasets; fingerprint: better mean validation score, which was XGBoost on ESOL and random forest on BBBP). The test set was never used to choose.
+
+### What the extension shows
+
+- **GAT against GCN on ESOL:** GAT is better across seeds by a small margin (about 0.04 RMSE), and the seed interval excludes zero. With only 112 test molecules, however, the same gap is not distinguishable from test-set sampling noise (the seed 0 test-set interval includes zero, and seed 0 happened to favour GCN). The course "borderline" label is therefore replaced by a measured but modest difference, not a strong claim.
+- **GAT against GCN on BBBP:** no clear difference on either measure.
+- **GNNs against fingerprints on ESOL:** a clear difference. Both GNNs are about 0.5 RMSE better than either fingerprint model, and the interval excludes zero on both measures.
+- **GNNs against fingerprints on BBBP:** the fingerprint models are slightly ahead. The random forest beats GAT by about 0.018 ROC-AUC across seeds (interval excludes zero), but with 197 test molecules this is not distinguishable from test-set sampling noise. The honest summary is that a simple fingerprint model matches or slightly beats the GNNs on BBBP.
+- Validation ROC-AUC on BBBP is around 0.94 and test ROC-AUC around 0.70. This gap is what the scaffold split is designed to expose: the test scaffolds differ from the training scaffolds.
+
+These results say nothing about drug efficacy, safety or clinical use.
+
 ## Method summary
 
 - **Cleaning:** RDKit parse, keep the largest fragment, drop invalid SMILES, remove duplicates. ESOL: 1,128 raw, 1,117 after cleaning. BBBP: 2,050 raw (11 unparseable SMILES, 73 duplicates), 1,966 after cleaning, about 76 percent positive.
@@ -186,7 +257,14 @@ drug-discovery-gnn/
 │   ├── data.py                 # cleaning, graphs, scaffold split, KIBA loader, protein tokens
 │   ├── models.py               # GNN encoder, property net, protein CNN, drug-target net
 │   ├── train.py                # training loops, metrics, run logging
-│   └── ranking.py              # candidates, descriptors, Lipinski, applicability domain, scoring
+│   ├── ranking.py              # candidates, descriptors, Lipinski, applicability domain, scoring
+│   ├── baselines.py            # extension: random forest and XGBoost on Morgan fingerprints
+│   ├── stats.py                # extension: bootstrap interval, paired difference, test-set bootstrap
+│   ├── run_stats.py            # extension: builds summary_ext.csv
+│   ├── make_figures.py         # extension: the three comparison figures
+│   └── make_readme_table.py    # extension: builds the tables above from summary_ext.csv
+├── tests/
+│   └── test_stats.py           # extension: checks on the statistics code
 └── results/
     ├── runs.csv                # 12 tuned property runs and 2 KIBA runs
     ├── runs_untuned.csv        # 12 untuned property runs (before tuning)
@@ -197,7 +275,17 @@ drug-discovery-gnn/
     ├── ranking_P00533.csv      # ranking at 0.5 / 0.5 weights
     ├── ranking_P00533_w07.csv  # ranking at 0.7 / 0.3 weights
     ├── figures/                # PNG figures shown in this README
-    └── preds/                  # test predictions and loss curves per run (.npz)
+    ├── preds/                  # test predictions and loss curves per run (.npz)
+    └── extension/
+        ├── protocol.md         # fixed before any new run
+        ├── runs_10seed.csv     # GCN and GAT, seeds 0 to 9, ESOL and BBBP
+        ├── baselines.csv       # random forest and XGBoost, seeds 0 to 9
+        ├── baseline_tuning.csv # baseline grid results at seed 100 (validation only)
+        ├── repro_check.csv     # seed 0 reproducibility check
+        ├── summary_ext.csv     # all intervals reported above
+        ├── readme_tables.md    # the extension tables, generated from summary_ext.csv
+        ├── figures/            # the three extension figures
+        └── preds/              # test predictions for all 80 extension runs (.npz)
 ```
 
 The folders `data/` and `checkpoints/` are not uploaded (see `.gitignore`).
@@ -213,11 +301,21 @@ The folders `data/` and `checkpoints/` are not uploaded (see `.gitignore`).
 4. Run the notebook cells in order: preprocessing, models, ESOL and BBBP runs, KIBA runs, ranking.
 5. Seeds 0, 1 and 2 are used for the property runs. Every run appends one row to `results/runs.csv`, and finished runs are skipped after a Colab reset.
 
-Environment used: Python 3.13, PyTorch 2.14.1, PyTorch Geometric 2.8.1, RDKit 2026.09.3, plus lifelines, scikit-learn, pandas, NumPy and Matplotlib.
+Extension:
+
+6. The ten-seed GCN and GAT runs call `train.run_property` with the tuned dropout and learning rate from `results/tuning.csv`, seeds 0 to 9, and write to `results/extension/runs_10seed.csv`, with checkpoints and predictions in extension-only folders.
+7. Fingerprint baselines: `python src/baselines.py --root . --out results/extension_rerun`. This reproduces `baselines.csv` exactly (maximum absolute difference 0.0 in a rerun).
+8. Statistics and figures, which need only the committed files: `python src/run_stats.py`, then `python src/make_figures.py` and `python src/make_readme_table.py`. Tests: `python -m pytest tests -q`.
+
+Environment used: Python 3.13, PyTorch 2.14.1, PyTorch Geometric 2.8.1, RDKit 2026.09.3, scikit-learn 1.6.1, XGBoost 3.4.1, plus lifelines, pandas, NumPy and Matplotlib.
 
 ## Limitations
 
-- Property models use only three seeds and small scaffold-split test sets (112 ESOL and 197 BBBP molecules). The GCN versus GAT gaps are small, and no definitive winner can be named.
+- The course results use only three seeds and small scaffold-split test sets (112 ESOL and 197 BBBP molecules). The extension adds ten seeds with intervals, but the test sets stay small, so differences of a few hundredths in RMSE or ROC-AUC are hard to separate from test-set sampling noise.
+- The extension intervals reflect model randomness on one fixed scaffold split. They do not reflect a different choice of split.
+- The test-set bootstrap uses the predictions of seed 0 only.
+- GPU runs are not exactly repeatable: a rerun of seed 0 differed from the course result by up to 0.051 RMSE on ESOL.
+- The fingerprint baselines use small hyperparameter grids chosen on validation only; larger grids might change the baseline numbers.
 - KIBA used a 10,000-pair training subset, one seed and a warm-start split, where the same drugs and proteins appear in training and test.
 - KIBA predictions are compressed towards the mean (about 9.5 to 13.6 predicted against measured scores of 6.1 to 16.1).
 - Edge features are not used by the current GCN and GAT layers.
@@ -226,7 +324,7 @@ Environment used: Python 3.13, PyTorch 2.14.1, PyTorch Geometric 2.8.1, RDKit 20
 
 ## Next steps
 
-Full KIBA training on all 78,836 pairs, several seeds, an edge-aware GNN variant, attention visualisation with an atom-masking check, a cold-drug KIBA split, and a ranking validated against known bioactivity data.
+Full KIBA training on all 78,836 pairs, several KIBA seeds, a cold-drug KIBA split, an edge-aware GNN variant, attention visualisation with an atom-masking check, and a ranking validated against known bioactivity data.
 
 ## References
 
