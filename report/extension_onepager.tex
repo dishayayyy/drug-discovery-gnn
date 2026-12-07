@@ -1,0 +1,54 @@
+% notes to self: one A4 page, single column, every number copied from summary_ext.csv
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\definecolor{ink}{HTML}{1F2430}
+\definecolor{accent}{HTML}{D9622B}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent}
+\titleformat{\section}{\normalsize\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{7pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+
+\begin{document}
+
+{\LARGE\bfseries\color{ink} Are GCN and GAT really different, and do GNNs beat fingerprints?}\\[3pt]
+{\large Disha Sharma} \hfill \href{mailto:dishasharma.0626@gmail.com}{dishasharma.0626@gmail.com}
+\hrule
+\vspace{2pt}
+
+\section*{Question}
+A course project (GCN vs GAT on ESOL and BBBP, joint work with Kinjal Nigam) found GAT slightly ahead, but the gaps were as large as seed-to-seed noise. This extension, done alone after submission, asks whether the differences are real and whether graph models beat simple fingerprint baselines under the same splits and protocol.
+
+\section*{Method}
+The protocol was committed before any new run. GCN and GAT were rerun for ten seeds on ESOL (solubility, regression) and BBBP (blood-brain barrier, classification) with the tuned course settings and the same scaffold split. Random forest and XGBoost on Morgan fingerprints were added, tuned on validation data only, with matching class weighting on BBBP. Uncertainty is a 95\% bootstrap interval over seeds, plus a separate bootstrap over test molecules. ``Clear difference'' is written only when an interval excludes zero.
+
+\begin{center}
+\includegraphics[width=0.93\linewidth]{paired_differences.png}
+\end{center}
+\vspace{-6pt}
+{\small\textit{Paired differences over ten seeds (first model minus second) with 95\% intervals. Coloured: interval excludes zero. Grey: it does not.}}
+
+\section*{Main findings}
+\begin{itemize}[leftmargin=14pt,itemsep=1pt,topsep=2pt]
+\item \textbf{GNNs vs fingerprints on ESOL:} a clear difference. GAT beats XGBoost by 0.537 RMSE (interval $-0.571$ to $-0.500$); the test-molecule bootstrap agrees ($-0.468$, $-0.699$ to $-0.249$).
+\item \textbf{GAT vs GCN on ESOL:} GAT is better across seeds by 0.044 RMSE (interval $-0.075$ to $-0.009$), a small effect. On the 112 test molecules the same gap is not distinguishable from sampling noise (interval $-0.037$ to $+0.169$ on seed 0).
+\item \textbf{GAT vs GCN on BBBP:} no clear difference ($+0.004$ ROC-AUC, interval $-0.010$ to $+0.015$).
+\item \textbf{GNNs vs fingerprints on BBBP:} a random forest is slightly ahead of GAT (0.701 vs 0.684 ROC-AUC; difference $-0.018$, interval $-0.027$ to $-0.008$), but not distinguishable from test-set noise on 197 molecules.
+\end{itemize}
+
+\section*{Limitation}
+Intervals reflect model randomness on one fixed scaffold split, not a different choice of split, and the test sets are small (112 and 197 molecules). These results concern prediction accuracy on two benchmarks and say nothing about drug efficacy, safety or clinical use.
+
+\section*{Links}
+Repository (branch \texttt{extension}): \href{https://github.com/dishayayyy/drug-discovery-gnn/tree/extension}{github.com/dishayayyy/drug-discovery-gnn}\\
+Course report: \href{https://github.com/dishayayyy/drug-discovery-gnn/blob/extension/report/Drug_Discovery_GNN_Report.pdf}{Drug\_Discovery\_GNN\_Report.pdf}
+
+\end{document}
