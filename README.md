@@ -332,6 +332,7 @@ Extension:
 6. The ten-seed GCN and GAT runs call `train.run_property` with the tuned dropout and learning rate from `results/tuning.csv`, seeds 0 to 9, and write to `results/extension/runs_10seed.csv`, with checkpoints and predictions in extension-only folders.
 7. Fingerprint baselines: `python src/baselines.py --root . --out results/extension_rerun`. This reproduces `baselines.csv` exactly (maximum absolute difference 0.0 in a rerun).
 8. Statistics and figures, which need only the committed files: `python src/run_stats.py`, then `python src/make_figures.py` and `python src/make_readme_table.py`. Tests: `python -m pytest tests -q`.
+9. Run `notebooks/extension.ipynb` top to bottom. It clones the `extension` branch for the scripts and skips runs that are already saved.
 
 Environment used: Python 3.13, PyTorch 2.14.1, PyTorch Geometric 2.8.1, RDKit 2026.09.3, scikit-learn 1.6.1, XGBoost 3.4.1, plus lifelines, pandas, NumPy and Matplotlib.
 
