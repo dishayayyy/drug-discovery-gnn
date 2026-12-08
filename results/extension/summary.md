@@ -19,6 +19,8 @@ The protocol (seeds, hyperparameter grids, metrics and statistics) was written a
 
 Mean over 10 seeds with 95 percent bootstrap interval over seeds.
 
+**Cold-drug KIBA (3 seeds, 11,619 test pairs).** When the 2,111 KIBA drugs were split by drug so that test drugs are never seen in training, GCN+CNN reached RMSE 0.772 +/- 0.019 and GAT+CNN 0.755 +/- 0.016 (CI 0.7005 and 0.7073), against 0.714 and 0.701 on the warm-start course run. RMSE rises by about 0.05 to 0.06, while CI barely changes. GAT is ahead in all three seeds, but the gap is about the size of the seed spread, so there is no clear difference. These are reduced-data baselines (10,000 training pairs, 15 epochs), proteins are shared between train and test, and the warm-start comparison is on a different test set, so it is indicative only.
+
 ## Findings
 
 - **GAT against GCN on ESOL:** GAT is better by about 0.044 RMSE across seeds (interval -0.075 to -0.009, excludes zero). With only 112 test molecules, the same comparison on seed 0 gives an interval that includes zero, so this is a small, modest difference and not a strong claim.
