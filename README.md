@@ -270,6 +270,7 @@ drug-discovery-gnn/
 │   ├── extension_onepager.tex  # extension: LaTeX source of the one-pager
 ├── notebooks/
 │   └── main.ipynb              # Colab notebook, run top to bottom
+│   └── extension.ipynb         # extension: Colab notebook, skips finished runs
 ├── src/
 │   ├── data.py                 # cleaning, graphs, scaffold split, KIBA loader, protein tokens
 │   ├── models.py               # GNN encoder, property net, protein CNN, drug-target net
