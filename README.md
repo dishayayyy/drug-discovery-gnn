@@ -239,6 +239,21 @@ These results say nothing about drug efficacy, safety or clinical use.
 - **Training:** Adam, weight decay 0.00001, batch size 64 (property) and 256 (KIBA), early stopping on validation loss. ESOL and KIBA targets are standardised with training-set statistics. BBBP uses a weighted binary cross-entropy loss. KIBA also uses ReduceLROnPlateau.
 - **KIBA score direction:** a higher score means stronger binding in this dataset version (checked on staurosporine).
 
+### Cold-drug KIBA split
+
+To measure how much KIBA performance drops when the drug has never been seen, all 118,254 pairs were pooled and the 2,111 drugs were split 80/10/10 (1,688 / 211 / 212) with a fixed seed, so every pair of a held-out drug sits in that set (`results/extension/kiba_cold_split.npz`; a test checks that no drug appears in two sets). Pairs per set: 95,147 train, 11,488 validation, 11,619 test. All 228 test proteins also occur in training, so this is a cold-drug split only, not a cold-protein one.
+
+GCN+CNN and GAT+CNN were trained with the course KIBA settings (random 10,000-pair training subset, up to 15 epochs, dropout 0.0, learning rate 0.001, batch 256, T4 GPU), for seeds 0, 1 and 2 (`results/extension/kiba_cold.csv`). Mean +/- std over 3 seeds, 11,619 test pairs:
+
+| Model | MSE | RMSE | MAE | CI |
+|---|---|---|---|---|
+| GCN + CNN | 0.596 +/- 0.029 | 0.772 +/- 0.019 | 0.520 +/- 0.003 | 0.7005 +/- 0.005 |
+| GAT + CNN | 0.571 +/- 0.025 | 0.755 +/- 0.016 | 0.508 +/- 0.010 | 0.7073 +/- 0.011 |
+
+- **Drop from the warm-start run:** RMSE rises by about 0.06 (GCN, 0.714 to 0.772) and 0.05 (GAT, 0.701 to 0.755), while CI barely changes (GCN 0.706 to 0.7005, GAT 0.711 to 0.7073). The comparison is indicative only: the warm-start numbers are one seed on a different test set (19,709 pairs).
+- **GAT against GCN:** GAT has the lower RMSE in all three seeds, but the gap (0.016) is about the size of the seed spread, so there is no clear difference. With three seeds no interval was computed. The seed also selects which 10,000 training pairs are used, so the spread includes subset choice.
+- All six runs used the full 15 epochs and were still improving. These numbers come from a reduced-data baseline and are not a replication of published results (published CI is roughly 0.86 to 0.89).
+
 ## Repository layout
 
 ```
@@ -317,14 +332,14 @@ Environment used: Python 3.13, PyTorch 2.14.1, PyTorch Geometric 2.8.1, RDKit 20
 - GPU runs are not exactly repeatable: a rerun of seed 0 differed from the course result by up to 0.051 RMSE on ESOL.
 - The fingerprint baselines use small hyperparameter grids chosen on validation only; larger grids might change the baseline numbers.
 - KIBA used a 10,000-pair training subset, one seed and a warm-start split, where the same drugs and proteins appear in training and test.
-- KIBA predictions are compressed towards the mean (about 9.5 to 13.6 predicted against measured scores of 6.1 to 16.1).
+- KIBA used a 10,000-pair training subset and a warm-start split in the course version. The extension adds a cold-drug split with three seeds, still on the 10,000-pair subset, and still cold-drug only (proteins are shared).
 - Edge features are not used by the current GCN and GAT layers.
 - The ranking has 12 molecules, one target, no ground truth and illustrative weights. Most kinase inhibitors are outside the ESOL training domain.
 - The explanation for GAT's sensitivity to dropout is a hypothesis.
 
 ## Next steps
 
-Full KIBA training on all 78,836 pairs, several KIBA seeds, a cold-drug KIBA split, an edge-aware GNN variant, attention visualisation with an atom-masking check, and a ranking validated against known bioactivity data.
+Full KIBA training on all 78,836 pairs, a cold-protein split, an edge-aware GNN variant, attention visualisation with an atom-masking check, and a ranking validated against known bioactivity data.
 
 ## References
 
