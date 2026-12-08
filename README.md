@@ -266,6 +266,8 @@ drug-discovery-gnn/
 │   ├── Drug_Discovery_GNN_Report.pdf
 │   ├── main.tex                # LaTeX source (IEEEtran, two columns)
 │   └── preview.png
+│   ├── extension_onepager.pdf  # extension: one-page summary for applications
+│   ├── extension_onepager.tex  # extension: LaTeX source of the one-pager
 ├── notebooks/
 │   └── main.ipynb              # Colab notebook, run top to bottom
 ├── src/
@@ -280,6 +282,10 @@ drug-discovery-gnn/
 │   └── make_readme_table.py    # extension: builds the tables above from summary_ext.csv
 ├── tests/
 │   └── test_stats.py           # extension: checks on the statistics code
+├── tests/
+│   ├── test_stats.py           # extension: checks on the statistics code
+│   ├── test_split.py           # extension: scaffold split has no overlap and the right sizes
+│   └── test_kiba_cold.py       # extension: cold-drug split keeps every drug in one set
 └── results/
     ├── runs.csv                # 12 tuned property runs and 2 KIBA runs
     ├── runs_untuned.csv        # 12 untuned property runs (before tuning)
@@ -299,8 +305,12 @@ drug-discovery-gnn/
         ├── repro_check.csv     # seed 0 reproducibility check
         ├── summary_ext.csv     # all intervals reported above
         ├── readme_tables.md    # the extension tables, generated from summary_ext.csv
+        ├── summary.md          # one-page prose summary
+        ├── kiba_cold.csv       # cold-drug KIBA runs, 3 seeds, 2 models
+        ├── kiba_cold_split.npz # drug lists of the cold split
         ├── figures/            # the three extension figures
         └── preds/              # test predictions for all 80 extension runs (.npz)
+        
 ```
 
 The folders `data/` and `checkpoints/` are not uploaded (see `.gitignore`).
